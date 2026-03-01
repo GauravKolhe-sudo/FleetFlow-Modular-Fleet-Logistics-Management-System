@@ -1,0 +1,314 @@
+================================================================================
+           FLEETFLOW — MODULAR FLEET & LOGISTICS MANAGEMENT SYSTEM
+                  Complete Project Setup & Developer Reference Guide
+================================================================================
+
+Created: February 2026
+Stack: Node.js + Express + MySQL + React (Vite)
+Auth: JSON Web Tokens (JWT) with Role-Based Access Control
+
+================================================================================
+SECTION 1: PROJECT OVERVIEW
+================================================================================
+
+FleetFlow is a full-stack fleet management system that replaces manual logbooks
+with a centralized digital hub. It manages vehicle assets, driver compliance,
+cargo dispatch, maintenance tracking, and financial reporting.
+
+Core Business Rules Implemented:
+  - Cargo weight cannot exceed vehicle's max load capacity (server-side check)
+  - Drivers with expired licenses cannot be assigned to trips (server-side check)
+  - Adding a maintenance log auto-sets vehicle to "In Shop" (out of dispatch pool)
+  - Completing maintenance returns vehicle to "Available" status
+  - Completing a trip resets both vehicle and driver status to Available/Off Duty
+
+================================================================================
+SECTION 2: FOLDER STRUCTURE
+================================================================================
+
+FleetFlow-Modular-Fleet-Logistics-Management-System/
+│
+├── server/                          ← Node.js + Express Backend
+│   ├── config/
+│   │   └── db.js                   ← MySQL connection pool (mysql2/promise)
+│   ├── controllers/
+│   │   ├── authController.js       ← Register & Login with bcrypt password hashing
+│   │   ├── vehicleController.js    ← CRUD + Retire logic for vehicles
+│   │   ├── driverController.js     ← CRUD + Status management for drivers
+│   │   ├── tripController.js       ← Dispatch, Complete, Cancel with all business rules
+│   │   ├── maintenanceController.js← Service logs, In Shop auto-toggle
+│   │   └── analyticsController.js  ← Dashboard KPIs, Vehicle Costs, Driver Performance, Expenses
+│   ├── middleware/
+│   │   └── authMiddleware.js       ← JWT verify (protect) + role check (authorize)
+│   ├── routes/
+│   │   ├── auth.js                 ← POST /api/auth/register, /api/auth/login
+│   │   ├── vehicles.js             ← CRUD + PATCH /:id/retire
+│   │   ├── drivers.js              ← CRUD + PATCH /:id/status
+│   │   ├── trips.js                ← GET/POST + PATCH complete/cancel
+│   │   ├── maintenance.js          ← GET/POST + PATCH complete + DELETE
+│   │   └── analytics.js            ← GET summary/vehicle-costs/driver-performance + expenses CRUD
+│   ├── fleetflow_schema.sql        ← ⭐ Run this in MySQL Workbench to create the DB
+│   ├── .env                        ← Environment variables (DB credentials, JWT secret)
+│   ├── server.js                   ← Express app entry point (all routes mounted here)
+│   └── package.json                ← Backend dependencies
+│
+├── client/                          ← React Frontend (Vite)
+│   ├── src/
+│   │   ├── context/
+│   │   │   └── AuthContext.jsx     ← Global login/logout state via React Context
+│   │   ├── utils/
+│   │   │   └── api.js             ← Axios instance with JWT interceptors + 401 auto-logout
+│   │   ├── components/
+│   │   │   └── layout/
+│   │   │       ├── Sidebar.jsx     ← Fixed sidebar with NavLink active states
+│   │   │       └── Shell.jsx       ← Page layout: Sidebar + Topbar + <Outlet />
+│   │   ├── pages/
+│   │   │   ├── Login.jsx           ← Email/password login with JWT storage
+│   │   │   ├── Dashboard.jsx       ← KPI cards + Recharts bar/pie charts
+│   │   │   ├── VehicleRegistry.jsx ← CRUD modal, search, type/status filters
+│   │   │   ├── TripDispatcher.jsx  ← Create trip (cargo validation), complete/cancel
+│   │   │   ├── Maintenance.jsx     ← Service logs, complete to release vehicle
+│   │   │   ├── Expenses.jsx        ← Fuel/maintenance expense logging, summary totals
+│   │   │   ├── DriverProfiles.jsx  ← License expiry alerts, safety scores, status toggle
+│   │   │   └── Analytics.jsx       ← Cost charts, efficiency metrics, CSV export
+│   │   ├── App.jsx                 ← React Router v6 routes + PrivateRoute guard
+│   │   ├── main.jsx                ← React 18 root render
+│   │   └── index.css               ← Complete design system (CSS variables, components)
+│   ├── index.html                  ← HTML entry + Google Fonts (Inter)
+│   ├── vite.config.js              ← Vite + proxy to backend (/api → localhost:5000)
+│   └── package.json                ← Frontend dependencies
+│
+└── README.md
+
+================================================================================
+SECTION 3: DATABASE SETUP (SQLite — Zero Installation)
+================================================================================
+
+Good news! This project now uses SQLite, which requires NO software installation.
+
+STEP 1: The database file (fleetflow.db) has already been created for you.
+STEP 2: You do NOT need MySQL Workbench or XAMPP.
+STEP 3: To view your data (Optional), download "DB Browser for SQLite".
+
+================================================================================
+SECTION 4: BACKEND CONFIGURATION (.env file)
+================================================================================
+
+Edit the file: server/.env
+
+  # MySQL settings are no longer required but kept for reference
+  PORT=5000
+  JWT_SECRET=fleetflow_super_secret_jwt_key_2024
+
+Note: The database connection is handled automatically via the "fleetflow.db" file.
+
+
+================================================================================
+SECTION 5: RUNNING THE APPLICATION
+================================================================================
+
+--- TERMINAL 1: Start Backend ---
+  cd FleetFlow-Modular-Fleet-Logistics-Management-System/server
+  npm run dev          ← Starts nodemon (auto-restarts on file changes)
+                         OR
+  npm start            ← Starts with plain node (no auto-restart)
+
+  Expected output:
+    🚀 FleetFlow Server running on http://localhost:5000
+
+--- TERMINAL 2: Start Frontend ---
+  cd FleetFlow-Modular-Fleet-Logistics-Management-System/client
+  npm run dev
+
+  Expected output:
+    Local: http://localhost:3000
+
+  Then open your browser to: http://localhost:3000
+
+================================================================================
+SECTION 6: DEFAULT LOGIN CREDENTIALS
+================================================================================
+
+The SQL seed data creates these two accounts (password: Admin@123):
+
+  Manager Account:
+    Email   : admin@fleetflow.com
+    Password: Admin@123
+    Role    : manager
+
+  Dispatcher Account:
+    Email   : dispatcher@fleetflow.com
+    Password: Admin@123
+    Role    : dispatcher
+
+You can register new accounts via the /api/auth/register endpoint or by
+inserting directly into the users table with a bcrypt-hashed password.
+
+================================================================================
+SECTION 7: COMPLETE API REFERENCE
+================================================================================
+
+BASE URL: http://localhost:5000/api
+All protected routes require header: Authorization: Bearer <token>
+
+--- AUTHENTICATION ---
+POST   /auth/register           Register a new user
+POST   /auth/login              Login → returns JWT token + user info
+
+--- VEHICLES ---
+GET    /vehicles                List all vehicles (filters: type, status, region)
+GET    /vehicles/:id            Get single vehicle
+POST   /vehicles                Create vehicle (status auto-set to Available)
+PUT    /vehicles/:id            Update vehicle details
+DELETE /vehicles/:id            Delete vehicle
+PATCH  /vehicles/:id/retire     Mark vehicle as Retired
+
+--- DRIVERS ---
+GET    /drivers                 List all drivers (filter: status)
+GET    /drivers/:id             Get single driver
+POST   /drivers                 Create driver (status auto-set to Off Duty)
+PUT    /drivers/:id             Update driver
+DELETE /drivers/:id             Delete driver
+PATCH  /drivers/:id/status      Change driver status (On Duty / Off Duty / Suspended)
+
+--- TRIPS ---
+GET    /trips                   List all trips (filter: status) with vehicle & driver info
+GET    /trips/:id               Get single trip details
+POST   /trips                   Create & dispatch trip (validates cargo weight + license)
+PATCH  /trips/:id/complete      Complete trip (optionally save final odometer)
+PATCH  /trips/:id/cancel        Cancel trip (resets vehicle + driver status)
+
+--- MAINTENANCE ---
+GET    /maintenance             List all maintenance logs (filter: vehicle_id)
+POST   /maintenance             Create log → auto-sets vehicle to "In Shop"
+PATCH  /maintenance/:id/complete Mark maintenance done → vehicle back to "Available"
+DELETE /maintenance/:id         Delete log
+
+--- ANALYTICS & EXPENSES ---
+GET    /analytics/summary            Dashboard KPIs (active fleet, utilization, etc.)
+GET    /analytics/vehicle-costs      Cost breakdown per vehicle (fuel + maintenance)
+GET    /analytics/driver-performance Trip completion rates + safety scores
+GET    /analytics/expenses           List all expenses (filter: vehicle_id, type)
+POST   /analytics/expenses           Record a new expense (Fuel/Maintenance/Insurance)
+DELETE /analytics/expenses/:id       Delete expense
+
+================================================================================
+SECTION 8: DATABASE SCHEMA DETAILS
+================================================================================
+
+TABLE: users
+  id           INT, PRIMARY KEY, AUTO_INCREMENT
+  username     VARCHAR(50)
+  email        VARCHAR(100), UNIQUE
+  password     VARCHAR(255)    ← bcrypt hash, NEVER plain text
+  role         ENUM('manager','dispatcher','safety_officer','analyst')
+  created_at   TIMESTAMP
+
+TABLE: vehicles
+  id                INT, PRIMARY KEY
+  name              VARCHAR(100)    ← e.g., "Tata Ace Van-01"
+  license_plate     VARCHAR(20), UNIQUE
+  type              ENUM('Truck','Van','Bike')
+  max_load_capacity DECIMAL(10,2)   ← Max cargo in kg
+  odometer          DECIMAL(10,2)   ← Current km reading
+  status            ENUM('Available','On Trip','In Shop','Retired')
+  region            VARCHAR(50)
+
+TABLE: drivers
+  id              INT, PRIMARY KEY
+  name            VARCHAR(100)
+  license_number  VARCHAR(50), UNIQUE
+  license_expiry  DATE             ← Checked before every trip assignment
+  category        VARCHAR(20)       ← Must match vehicle type for assignment
+  phone           VARCHAR(20)
+  status          ENUM('On Duty','Off Duty','Suspended')
+  safety_score    DECIMAL(5,2)      ← 0-100 performance rating
+
+TABLE: trips
+  id              INT, PRIMARY KEY
+  vehicle_id      INT, FK → vehicles.id
+  driver_id       INT, FK → drivers.id
+  cargo_weight    DECIMAL(10,2)     ← Must be ≤ vehicle.max_load_capacity
+  origin          VARCHAR(255)
+  destination     VARCHAR(255)
+  status          ENUM('Draft','Dispatched','Completed','Cancelled')
+  start_time      TIMESTAMP
+  end_time        TIMESTAMP
+  final_odometer  DECIMAL(10,2)     ← Entered when completing trip
+
+TABLE: maintenance_logs
+  id           INT, PRIMARY KEY
+  vehicle_id   INT, FK → vehicles.id
+  description  TEXT
+  cost         DECIMAL(10,2)
+  service_date DATE
+  completed_at TIMESTAMP           ← NULL means still In Shop
+
+TABLE: expenses
+  id         INT, PRIMARY KEY
+  vehicle_id INT, FK → vehicles.id
+  trip_id    INT, FK → trips.id (NULLABLE)
+  type       ENUM('Fuel','Maintenance','Insurance','Other')
+  amount     DECIMAL(10,2)
+  liters     DECIMAL(10,2)         ← For fuel entries only
+  date       DATE
+
+================================================================================
+SECTION 9: FRONTEND ARCHITECTURE
+================================================================================
+
+State Management:
+  - AuthContext (React Context + localStorage) manages login state globally.
+  - Each page component fetches its own data via the Axios api.js utility.
+  - No Redux or Zustand needed — data is co-located with each page component.
+
+Routing (React Router v6):
+  - /login         → Login.jsx (public)
+  - /              → Dashboard.jsx (protected)
+  - /vehicles      → VehicleRegistry.jsx (protected)
+  - /trips         → TripDispatcher.jsx (protected)
+  - /maintenance   → Maintenance.jsx (protected)
+  - /expenses      → Expenses.jsx (protected)
+  - /drivers       → DriverProfiles.jsx (protected)
+  - /analytics     → Analytics.jsx (protected)
+
+  PrivateRoute in App.jsx redirects unauthenticated users to /login.
+  The Vite proxy in vite.config.js forwards all /api/* requests to localhost:5000.
+
+Design System (index.css):
+  - CSS variables for the entire color palette (primary blues, danger reds, etc.)
+  - Reusable classes: .card, .btn, .pill, .form-input, .modal, .stats-grid, etc.
+  - Status Pills color-coded: Available=green, On Trip=blue, In Shop=amber, Retired=red
+
+Security:
+  - Passwords hashed with bcrypt (10 salt rounds) before database storage.
+  - JWT tokens expire after 8 hours.
+  - All API routes (except /auth/login and /auth/register) require a valid JWT.
+  - Frontend auto-redirects to /login on 401 responses.
+
+================================================================================
+SECTION 10: NPM PACKAGES USED
+================================================================================
+
+Backend (server/):
+  express        - Web framework
+  mysql2         - MySQL driver with Promise support
+  bcryptjs       - Password hashing
+  jsonwebtoken   - JWT generation and verification
+  cors           - Cross-Origin Resource Sharing
+  dotenv         - Environment variable loading
+  nodemon (dev)  - Auto-restart server on file changes
+
+Frontend (client/):
+  react, react-dom       - UI library
+  react-router-dom v6    - Client-side routing
+  axios                  - HTTP client with interceptors
+  recharts               - Charts (Bar, Pie, Line)
+  lucide-react           - Icon library
+  react-hot-toast        - Toast notifications
+  jspdf + jspdf-autotable- PDF export (for future use)
+  vite, @vitejs/plugin-react - Build tooling
+
+================================================================================
+END OF DOCUMENT
+================================================================================

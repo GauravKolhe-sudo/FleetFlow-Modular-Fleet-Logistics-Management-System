@@ -1,0 +1,35 @@
+{
+  "name": "fleetflow-modular-fleet-logistics-management-system",
+  "version": "1.0.0",
+  "description": "Objective: To replace inefficient, manual logbooks with a centralized, rule-based digital hub that optimizes  the lifecycle of a delivery fleet, monitors driver safety, and tracks financial performance.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "node server/server.js",
+    "dev": "nodemon server/server.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dhairyagit/FleetFlow-Modular-Fleet-Logistics-Management-System.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/dhairyagit/FleetFlow-Modular-Fleet-Logistics-Management-System/issues"
+  },
+  "homepage": "https://github.com/dhairyagit/FleetFlow-Modular-Fleet-Logistics-Management-System#readme",
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.6",
+    "dotenv": "^17.3.1",
+    "express": "^5.2.1",
+    "jsonwebtoken": "^9.0.3",
+    "mysql2": "^3.17.4",
+    "nodemailer": "^8.0.1",
+    "sqlite3": "^5.1.7"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
+  }
+}
